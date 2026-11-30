@@ -1,7 +1,7 @@
 // Sinh data/schedule.js từ lịch TOEIC Nghe + Đọc khai báo bên dưới.
 // Chạy: node tools/build-schedule.js
 //
-// Giờ học: tối 21:00 - 24:00 mỗi ngày, sáng 05:00 - 06:00 luyện nghe nếu dậy được,
+// Giờ học: tối 21:00 - 24:00 mỗi ngày, sáng 05:00 - 06:00 thứ 2 - thứ 6 luyện nghe nếu dậy được,
 // thứ 7 và chủ nhật thêm 10:30 - 11:30 luyện đọc.
 const fs = require('fs');
 const path = require('path');
@@ -25,8 +25,8 @@ const MORNING = [
   ['Nghe', L.otListen, 'Nghe chép Part 3: 1 đoạn hội thoại, nghe lại tới khi chép đủ.'],
   ['Nghe', L.pcPart, 'Part 4 (bài nói ngắn): làm 3 bài, đọc câu hỏi trước khi nghe.'],
   ['Nghe', L.pcPart, 'Part 2: 25 câu, chú ý câu trả lời gián tiếp, không trả lời thẳng.'],
-  ['Nghe', L.otListen, 'Nghe chép Part 4: 1 bài nói, đối chiếu và ghi từ nghe sai.'],
-  ['Nghe', L.otListen, 'Nghe lại các đoạn đã chép trong tuần, vừa nghe vừa nhìn transcript.']
+  null, // Thứ 7 không học sáng sớm
+  null  // Chủ nhật không học sáng sớm
 ];
 
 const NIGHT = [
@@ -75,8 +75,11 @@ function slot(start, end, skill, link, desc, extra = {}) {
 }
 
 const slots = DAYS.map((_, di) => {
-  const [mSkill, mLink, mDesc] = MORNING[di];
-  const day = [slot('05:00', '06:00', mSkill, mLink, mDesc, { optional: true })];
+  const day = [];
+  if (MORNING[di]) {
+    const [mSkill, mLink, mDesc] = MORNING[di];
+    day.push(slot('05:00', '06:00', mSkill, mLink, mDesc, { optional: true }));
+  }
   for (const s of NIGHT[di]) day.push(slot(...s));
   return day.sort((a, b) => a.startMin - b.startMin);
 });

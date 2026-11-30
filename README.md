@@ -12,7 +12,7 @@ Web theo dõi tiến độ tự học, HTML/CSS/JS thuần, không cần backend
 3. Vài phút sau web có ở `https://<tên-tài-khoản>.github.io/<tên-repo>/`.
 
 ## Sửa thời khóa biểu
-Lịch hiện tại: tối 21:00 - 24:00 mỗi ngày, sáng 05:00 - 06:00 luyện nghe nếu dậy được, thứ 7 và chủ nhật thêm 10:30 - 11:30 luyện đọc.
+Lịch hiện tại: tối 21:00 - 24:00 mỗi ngày, sáng 05:00 - 06:00 (thứ 2 - thứ 6) luyện nghe nếu dậy được, thứ 7 và chủ nhật thêm 10:30 - 11:30 luyện đọc.
 Sửa lịch trong `tools/build-schedule.js` rồi chạy:
 
 ```

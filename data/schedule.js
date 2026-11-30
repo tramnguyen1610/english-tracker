@@ -273,19 +273,6 @@ window.SCHEDULE = {
   ],
   [
    {
-    "start": "05:00",
-    "end": "06:00",
-    "startMin": 300,
-    "endMin": 360,
-    "type": "study",
-    "skill": "Nghe",
-    "app": "OpenTOEIC",
-    "desc": "Nghe chép Part 4: 1 bài nói, đối chiếu và ghi từ nghe sai.",
-    "link": "https://opentoeic.com/listening",
-    "claude": false,
-    "optional": true
-   },
-   {
     "start": "10:30",
     "end": "11:30",
     "startMin": 630,
@@ -325,19 +312,6 @@ window.SCHEDULE = {
    }
   ],
   [
-   {
-    "start": "05:00",
-    "end": "06:00",
-    "startMin": 300,
-    "endMin": 360,
-    "type": "study",
-    "skill": "Nghe",
-    "app": "OpenTOEIC",
-    "desc": "Nghe lại các đoạn đã chép trong tuần, vừa nghe vừa nhìn transcript.",
-    "link": "https://opentoeic.com/listening",
-    "claude": false,
-    "optional": true
-   },
    {
     "start": "10:30",
     "end": "11:30",
