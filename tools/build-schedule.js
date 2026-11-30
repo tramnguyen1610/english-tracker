@@ -33,38 +33,38 @@ const NIGHT = [
   [ // Thứ 2
     ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 3: 6 đoạn hội thoại (18 câu). Đọc lướt câu hỏi trước khi nghe, xem giải thích câu sai.'],
     ['22:00', '23:00', 'Đọc', L.otRead, 'Part 5: 30 câu trong 10 phút, rồi chữa kỹ từng câu sai (từ loại, thì, giới từ).'],
-    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Làm lại các câu sai trong ngày, sau đó ôn sổ từ đến hạn.', { vocab: true }]
+    ['23:00', '24:00', 'Đọc', L.pcPart, 'Mini test Part 5 + Part 6 (46 câu) bấm giờ 20 phút, chấm và chữa từng câu sai.']
   ],
   [ // Thứ 3
     ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 4: 5 bài nói (15 câu). Gạch từ khóa trong câu hỏi trước khi nghe.'],
     ['22:00', '23:00', 'Đọc', L.otRead, 'Part 6: 4 đoạn văn (16 câu), chú ý câu chọn câu hợp ngữ cảnh.'],
-    ['23:00', '24:00', 'Đọc', L.otRead, 'Part 7 đoạn đơn: 3 bài, đọc câu hỏi trước rồi dò thông tin. Cuối giờ ôn sổ từ.', { vocab: true }]
+    ['23:00', '24:00', 'Đọc', L.otRead, 'Part 7 đoạn đơn: 4 bài, đọc câu hỏi trước rồi dò thông tin, bấm giờ 1 phút / câu.']
   ],
   [ // Thứ 4
     ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 1 + Part 2: 6 tranh và 25 câu hỏi đáp, ghi lại bẫy đồng âm.'],
     ['22:00', '23:00', 'Đọc', L.otRead, 'Part 7 đoạn kép / ba đoạn: 2 bộ, tìm thông tin nối giữa các đoạn.'],
-    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Làm lại các câu sai trong ngày, sau đó ôn sổ từ đến hạn.', { vocab: true }]
+    ['23:00', '24:00', 'Nghe', L.pcPart, 'Mini test Nghe: Part 3 + Part 4 (8 đoạn, 24 câu), chấm rồi nghe lại các câu sai.']
   ],
   [ // Thứ 5
     ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 3: 6 đoạn hội thoại, chú ý câu hỏi về biểu đồ / hình kèm theo.'],
     ['22:00', '23:00', 'Đọc', L.otRead, 'Part 5 bấm giờ: 30 câu trong 9 phút, chữa câu sai và chép từ mới.'],
-    ['23:00', '24:00', 'Đọc', L.otRead, 'Part 6: 4 đoạn văn bấm giờ 8 phút. Cuối giờ ôn sổ từ.', { vocab: true }]
+    ['23:00', '24:00', 'Đọc', L.otRead, 'Part 6: 4 đoạn văn bấm giờ 8 phút, rồi thêm 2 bài Part 7 đoạn đơn.']
   ],
   [ // Thứ 6
     ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 4: 5 bài nói, chú ý câu hỏi ý định người nói (“Why does the speaker say…”).'],
     ['22:00', '23:00', 'Đọc', L.otRead, 'Part 7: 1 bộ đoạn đơn + 1 bộ đoạn kép, bấm giờ 1 phút / câu.'],
-    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Ôn lỗi cả tuần: làm lại câu sai Nghe và Đọc, ôn sổ từ.', { vocab: true }]
+    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Ôn lỗi cả tuần: làm lại các câu sai Nghe và Đọc, ghi dạng câu hay sai.']
   ],
   [ // Thứ 7
     ['10:30', '11:30', 'Đọc', L.otRead, 'Part 7 bấm giờ: 2 bộ ba đoạn, tập đọc nhanh để kịp giờ khi thi thật.'],
     ['21:00', '23:00', 'Thi thử', L.pcExam, 'Thi thử full đề TOEIC: Listening 45 phút + Reading 75 phút, không dừng giữa chừng.', { min: 120 }],
-    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Chấm điểm, ghi điểm Nghe / Đọc vào ô Kết quả, đánh dấu câu sai để chữa ngày mai.', { vocab: true }]
+    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Chấm điểm, ghi điểm Nghe / Đọc vào ô Kết quả, đánh dấu câu sai để chữa ngày mai.']
   ],
   [ // Chủ nhật
     ['10:30', '11:30', 'Đọc', L.pcMistake, 'Chữa phần Reading đề hôm qua: đọc giải thích từng câu sai, chép từ mới.'],
     ['21:00', '22:00', 'Nghe', L.pcMistake, 'Chữa phần Listening đề hôm qua: nghe lại câu sai, nhìn transcript.'],
     ['22:00', '23:00', 'Đọc', L.otRead, 'Part 5 + Part 6: luyện lại các chủ điểm ngữ pháp sai nhiều trong đề.'],
-    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Tổng kết tuần: xem lại sổ lỗi sai, ôn sổ từ, ghi mục tiêu tuần sau.', { vocab: true }]
+    ['23:00', '24:00', 'Đọc', L.pcPart, 'Mini test Part 7 (2 bộ đoạn kép + 1 bộ ba đoạn) bấm giờ 25 phút, chấm và chữa câu sai.']
   ]
 ];
 

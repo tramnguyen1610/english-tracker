@@ -55,12 +55,11 @@ window.SCHEDULE = {
     "startMin": 1380,
     "endMin": 1440,
     "type": "study",
-    "skill": "Ôn lỗi",
+    "skill": "Đọc",
     "app": "Pencil Test",
-    "desc": "Làm lại các câu sai trong ngày, sau đó ôn sổ từ đến hạn.",
-    "link": "https://penciltest.ai/practice/mistake-book",
-    "claude": false,
-    "vocab": true
+    "desc": "Mini test Part 5 + Part 6 (46 câu) bấm giờ 20 phút, chấm và chữa từng câu sai.",
+    "link": "https://penciltest.ai/practice/part",
+    "claude": false
    }
   ],
   [
@@ -109,10 +108,9 @@ window.SCHEDULE = {
     "type": "study",
     "skill": "Đọc",
     "app": "OpenTOEIC",
-    "desc": "Part 7 đoạn đơn: 3 bài, đọc câu hỏi trước rồi dò thông tin. Cuối giờ ôn sổ từ.",
+    "desc": "Part 7 đoạn đơn: 4 bài, đọc câu hỏi trước rồi dò thông tin, bấm giờ 1 phút / câu.",
     "link": "https://opentoeic.com/reading",
-    "claude": false,
-    "vocab": true
+    "claude": false
    }
   ],
   [
@@ -159,12 +157,11 @@ window.SCHEDULE = {
     "startMin": 1380,
     "endMin": 1440,
     "type": "study",
-    "skill": "Ôn lỗi",
+    "skill": "Nghe",
     "app": "Pencil Test",
-    "desc": "Làm lại các câu sai trong ngày, sau đó ôn sổ từ đến hạn.",
-    "link": "https://penciltest.ai/practice/mistake-book",
-    "claude": false,
-    "vocab": true
+    "desc": "Mini test Nghe: Part 3 + Part 4 (8 đoạn, 24 câu), chấm rồi nghe lại các câu sai.",
+    "link": "https://penciltest.ai/practice/part",
+    "claude": false
    }
   ],
   [
@@ -213,10 +210,9 @@ window.SCHEDULE = {
     "type": "study",
     "skill": "Đọc",
     "app": "OpenTOEIC",
-    "desc": "Part 6: 4 đoạn văn bấm giờ 8 phút. Cuối giờ ôn sổ từ.",
+    "desc": "Part 6: 4 đoạn văn bấm giờ 8 phút, rồi thêm 2 bài Part 7 đoạn đơn.",
     "link": "https://opentoeic.com/reading",
-    "claude": false,
-    "vocab": true
+    "claude": false
    }
   ],
   [
@@ -265,10 +261,9 @@ window.SCHEDULE = {
     "type": "study",
     "skill": "Ôn lỗi",
     "app": "Pencil Test",
-    "desc": "Ôn lỗi cả tuần: làm lại câu sai Nghe và Đọc, ôn sổ từ.",
+    "desc": "Ôn lỗi cả tuần: làm lại các câu sai Nghe và Đọc, ghi dạng câu hay sai.",
     "link": "https://penciltest.ai/practice/mistake-book",
-    "claude": false,
-    "vocab": true
+    "claude": false
    }
   ],
   [
@@ -307,8 +302,7 @@ window.SCHEDULE = {
     "app": "Pencil Test",
     "desc": "Chấm điểm, ghi điểm Nghe / Đọc vào ô Kết quả, đánh dấu câu sai để chữa ngày mai.",
     "link": "https://penciltest.ai/practice/mistake-book",
-    "claude": false,
-    "vocab": true
+    "claude": false
    }
   ],
   [
@@ -354,12 +348,11 @@ window.SCHEDULE = {
     "startMin": 1380,
     "endMin": 1440,
     "type": "study",
-    "skill": "Ôn lỗi",
+    "skill": "Đọc",
     "app": "Pencil Test",
-    "desc": "Tổng kết tuần: xem lại sổ lỗi sai, ôn sổ từ, ghi mục tiêu tuần sau.",
-    "link": "https://penciltest.ai/practice/mistake-book",
-    "claude": false,
-    "vocab": true
+    "desc": "Mini test Part 7 (2 bộ đoạn kép + 1 bộ ba đoạn) bấm giờ 25 phút, chấm và chữa câu sai.",
+    "link": "https://penciltest.ai/practice/part",
+    "claude": false
    }
   ]
  ]
