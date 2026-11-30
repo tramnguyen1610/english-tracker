@@ -2,8 +2,9 @@
   'use strict';
 
   const S = window.SCHEDULE;
-  const STUDY_MIN = 50; // mỗi khung học 50 phút
-  const SKILLS = ['Từ vựng', 'Ngữ pháp', 'Nghe', 'Đọc', 'Viết', 'Nói', 'Thi thử', 'Ôn lỗi'];
+  // Số phút học của 1 khung: mặc định trừ 10 phút nghỉ, khung thi thử thì học trọn
+  const slotMin = s => s.min || (s.endMin - s.startMin - 10);
+  const SKILLS = ['Nghe', 'Đọc', 'Thi thử', 'Ôn lỗi'];
   const SKILL_CLASS = {
     'Từ vựng': 'sk-vocab', 'Ngữ pháp': 'sk-gram', 'Nghe': 'sk-listen', 'Đọc': 'sk-read',
     'Viết': 'sk-write', 'Nói': 'sk-speak', 'Thi thử': 'sk-test', 'Ôn lỗi': 'sk-review'
@@ -81,8 +82,9 @@
   function slotStatus(date, slot) {
     if (slot.type !== 'study') return 'off';
     if (findLog(date, slot.start)) return 'done';
+    if (S.from && date < S.from) return 'old'; // trước khi đổi sang lịch TOEIC
     const n = now(); const today = ymd(n);
-    if (date < today || (date === today && minsOfDay(n) >= slot.endMin)) return 'missed';
+    if (date < today || (date === today && minsOfDay(n) >= slot.endMin)) return slot.optional ? 'skipped' : 'missed';
     if (date === today && minsOfDay(n) >= slot.startMin) return 'now';
     return 'upcoming';
   }
@@ -108,7 +110,7 @@
     } else if (slot.link === '@sheet') {
       html += `<a class="btn" href="#settings">Nhập link Google Sheet</a>`;
     }
-    if (slot.start === '22:00' && slot.skill === 'Từ vựng') {
+    if (slot.vocab) {
       const n = dueWords().length;
       html += `<button class="btn ${n ? 'primary' : ''}" data-act="vreview">Ôn sổ từ${n ? ` (${n} từ đến hạn)` : ': đã xong'}</button>`;
     }
@@ -119,10 +121,7 @@
   // ---------- Header ----------
   function renderHeader() {
     const s = state.settings;
-    const g = [];
-    if (s.ieltsTarget) g.push('IELTS ' + esc(s.ieltsTarget));
-    if (s.toeicTarget) g.push('TOEIC ' + esc(s.toeicTarget));
-    $('#goals').innerHTML = g.length ? 'Mục tiêu: ' + g.join(' · ') : 'IELTS + TOEIC';
+    $('#goals').innerHTML = s.toeicTarget ? 'Mục tiêu TOEIC ' + esc(s.toeicTarget) + ' · Nghe + Đọc' : 'TOEIC Nghe + Đọc';
     const cd = $('#countdown');
     if (s.examDate) {
       const diff = Math.round((parseYmd(s.examDate) - parseYmd(ymd(now()))) / 86400000);
@@ -143,12 +142,12 @@
     let hero = '';
 
     if (cur && cur.type === 'study') {
-      const studyLeft = cur.startMin + STUDY_MIN - m;
+      const studyLeft = cur.startMin + slotMin(cur) - m;
       const timeTxt = studyLeft > 0
         ? `Còn <b>${studyLeft}</b> phút học, sau đó nghỉ 10 phút`
         : `Đang nghỉ giải lao, còn <b>${cur.endMin - m}</b> phút tới khung sau`;
       hero = `<div class="card now-card" data-start="${cur.start}">
-        <div class="now-label">Đang học · ${slotLabel(cur)}</div>
+        <div class="now-label">Đang học · ${slotLabel(cur)}${cur.optional ? ' · nếu dậy được' : ''}</div>
         <div class="now-skill"><span class="chip ${skillClass(cur.skill)}" style="font-size:1.3rem;padding:2px 14px">${esc(cur.skill)}</span> <span class="now-app">${esc(cur.app)}</span></div>
         <p class="now-desc">${esc(cur.desc)}</p>
         <div class="now-time">${timeTxt}</div>
@@ -157,7 +156,7 @@
     } else {
       let title, sub = '';
       if (cur) { title = cur.skill + (cur.note ? ' · ' + cur.note : ''); sub = cur.desc; }
-      else if (m < slots[0].startMin) title = 'Chưa tới giờ học';
+      else if (next) title = 'Chưa tới giờ học';
       else title = 'Hết giờ học hôm nay';
       let nextHtml = '';
       if (next) {
@@ -175,6 +174,7 @@
     }
 
     const studyCount = slots.filter(s => s.type === 'study').length;
+    const studyCount2 = slots.filter(s => s.type === 'study' && !s.optional).length;
     const doneCount = slots.filter(s => findLog(date, s.start)).length;
     const items = slots.map(s => {
       const st = slotStatus(date, s);
@@ -189,10 +189,11 @@
       const badge = st === 'done' ? '<span class="status ok">✓ Đã học</span>'
         : st === 'missed' ? '<span class="status miss">Bỏ lỡ</span>'
         : st === 'now' ? '<span class="status now">● Đang học</span>' : '';
+      const opt = s.optional ? '<span class="muted small">nếu dậy được</span>' : '';
       return `<li class="slot ${isCur ? 'current' : ''}" data-start="${s.start}">
         <div class="slot-time">${s.start}<small>${s.end}</small></div>
         <div>
-          <div class="slot-head"><span class="chip ${skillClass(s.skill)}">${esc(s.skill)}</span><span class="slot-app">${esc(s.app)}</span>${badge}</div>
+          <div class="slot-head"><span class="chip ${skillClass(s.skill)}">${esc(s.skill)}</span><span class="slot-app">${esc(s.app)}</span>${opt}${badge}</div>
           <p class="slot-desc">${esc(s.desc)}</p>
           ${log ? `<div class="logged-info">${log.minutes} phút${log.result ? ' · ' + esc(log.result) : ''}${log.note ? ' · ' + esc(log.note) : ''}</div>` : ''}
           <div class="actions">${slotButtons(date, s)}</div>
@@ -200,7 +201,7 @@
     }).join('');
 
     $('#page-today').innerHTML = hero + `<div class="card">
-      <div class="toolbar"><h2 class="title" style="margin:0">${S.days[dayIdx(n)]}, ${dm(n)}</h2><span class="muted small">Đã ghi ${doneCount}/${studyCount} khung</span></div>
+      <div class="toolbar"><h2 class="title" style="margin:0">${S.days[dayIdx(n)]}, ${dm(n)}</h2><span class="muted small">Đã ghi ${doneCount}/${studyCount2} khung${studyCount > studyCount2 ? ' (+ khung sáng nếu dậy được)' : ''}</span></div>
       <ul class="slot-list">${items}</ul></div>`;
   }
 
@@ -210,33 +211,37 @@
     const mon = addDays(mondayOf(now()), weekOffset * 7);
     const sun = addDays(mon, 6);
     const today = ymd(now()); const m = minsOfDay(now());
-    const starts = S.slots[0].map(s => s.start);
+    // Các mốc giờ của cả tuần (mỗi ngày có thể khác nhau)
+    const starts = [...new Set(S.slots.flat().map(s => s.startMin))].sort((x, y) => x - y);
+    const toHM = v => pad(Math.floor(v / 60)) + ':' + pad(v % 60);
     let head = '<tr><th class="timecol"></th>';
     for (let i = 0; i < 7; i++) {
       const d = addDays(mon, i);
       head += `<th class="${ymd(d) === today ? 'today' : ''}">${S.days[i]}<br><span class="muted">${dm(d)}</span></th>`;
     }
     head += '</tr>';
+    const covered = S.days.map(() => new Set()); // ô đã bị khung dài phủ (rowspan)
     let body = '';
     starts.forEach((st, r) => {
-      body += `<tr><td class="time">${st}</td>`;
+      body += `<tr><td class="time">${toHM(st)}</td>`;
       for (let i = 0; i < 7; i++) {
+        if (covered[i].has(r)) continue;
         const d = addDays(mon, i); const date = ymd(d);
-        const s = S.slots[i][r];
+        const s = S.slots[i].find(x => x.startMin === st);
+        if (!s) { body += '<td></td>'; continue; }
+        let span = 1;
+        while (r + span < starts.length && starts[r + span] < s.endMin) { covered[i].add(r + span); span++; }
+        const rs = span > 1 ? ` rowspan="${span}"` : '';
         const isNow = date === today && m >= s.startMin && m < s.endMin;
-        if (s.type !== 'study') {
-          body += `<td><div class="cell sk ${isNow ? 'now' : ''}"><span class="c-skill">${esc(s.skill)}</span>${s.note ? `<span class="c-app">${esc(s.note)}</span>` : ''}</div></td>`;
-          continue;
-        }
         const stt = slotStatus(date, s);
         const mark = stt === 'done' ? '<span class="mark">✓</span>' : stt === 'missed' ? '<span class="mark">bỏ lỡ</span>' : '';
-        body += `<td><button class="cell ${skillClass(s.skill)} ${stt === 'done' ? 'logged' : ''} ${stt === 'missed' ? 'missed' : ''} ${isNow ? 'now' : ''}"
-          data-act="log" data-date="${date}" data-start="${s.start}" title="${esc(s.skill + ' · ' + s.app + ' — ' + s.desc)}">
+        body += `<td${rs}><button class="cell ${skillClass(s.skill)} ${stt === 'done' ? 'logged' : ''} ${stt === 'missed' ? 'missed' : ''} ${s.optional && stt !== 'done' ? 'optional' : ''} ${isNow ? 'now' : ''}"
+          data-act="log" data-date="${date}" data-start="${s.start}" title="${esc(s.start + '-' + s.end + ' · ' + s.skill + ' · ' + s.app + (s.optional ? ' (nếu dậy được)' : '') + ' — ' + s.desc)}">
           <span class="c-skill">${esc(s.skill)}</span><span class="c-app">${esc(s.app)}</span>${mark}</button></td>`;
       }
       body += '</tr>';
     });
-    const legend = SKILLS.map(k => `<span class="chip ${skillClass(k)}">${k}</span>`).join('') + '<span class="chip sk">Nghỉ / Dạy thêm</span>';
+    const legend = SKILLS.map(k => `<span class="chip ${skillClass(k)}">${k}</span>`).join('');
     $('#page-week').innerHTML = `
       <div class="toolbar">
         <button class="btn sm" data-week="-1" aria-label="Tuần trước">‹ Tuần trước</button>
@@ -246,7 +251,7 @@
       ${weekOffset !== 0 ? '<div class="toolbar"><button class="btn sm ghost" data-week="0">Về tuần này</button></div>' : ''}
       <div class="grid-wrap"><table class="week"><thead>${head}</thead><tbody>${body}</tbody></table></div>
       <div class="legend">${legend}</div>
-      <p class="muted small">Bấm vào một ô học để ghi. ✓ là đã ghi, “bỏ lỡ” là khung đã qua mà chưa ghi.</p>`;
+      <p class="muted small">Bấm vào một ô học để ghi. ✓ là đã ghi, “bỏ lỡ” là khung đã qua mà chưa ghi. Khung 05:00 (nhạt) là luyện nghe buổi sáng nếu dậy được, không tính bỏ lỡ.</p>`;
   }
 
   // ---------- Trang Tiến độ ----------
@@ -270,11 +275,14 @@
     const planned = {}; const actual = {};
     SKILLS.forEach(k => { planned[k] = 0; actual[k] = 0; });
     let plannedSlots = 0;
-    S.slots.forEach(day => day.forEach(s => { if (s.type === 'study') { planned[s.skill] += STUDY_MIN; plannedSlots++; } }));
+    let totalPlanned = 0;
+    S.slots.forEach(day => day.forEach(s => {
+      if (s.type !== 'study' || s.optional) return;
+      planned[s.skill] = (planned[s.skill] || 0) + slotMin(s); plannedSlots++; totalPlanned += slotMin(s);
+    }));
     logs.forEach(l => { if (actual[l.skill] == null) actual[l.skill] = 0; actual[l.skill] += Number(l.minutes) || 0; });
     const loggedSlots = new Set(logs.map(l => l.date + l.start)).size;
-    const pct = Math.round(loggedSlots / plannedSlots * 100);
-    const totalPlanned = plannedSlots * STUDY_MIN;
+    const pct = Math.min(100, Math.round(loggedSlots / plannedSlots * 100));
     const weekMin = logs.reduce((t, l) => t + (Number(l.minutes) || 0), 0);
     const allMin = state.logs.reduce((t, l) => t + (Number(l.minutes) || 0), 0);
 
@@ -324,7 +332,7 @@
         <div class="kpi"><div class="k-label">Tổng số giờ</div><div class="k-val">${fmtHours(allMin)}</div><div class="k-sub">${state.logs.length} buổi đã ghi</div></div>
       </div>
       <div class="card"><h2>Thực tế so với kế hoạch theo kỹ năng</h2>
-        <p class="muted small" style="margin:0 0 8px">Kế hoạch = số khung × ${STUDY_MIN} phút.</p>${rows}</div>
+        <p class="muted small" style="margin:0 0 8px">Kế hoạch = các khung tối và cuối tuần (mỗi khung 50 phút, thi thử 120 phút). Khung sáng nếu học được thì cộng thêm.</p>${rows}</div>
       <div class="card chart"><h2>Số giờ học 8 tuần gần nhất</h2>${svg}
         <p class="muted small" style="margin:6px 0 0">Cột nhạt là tuần hiện tại. Kế hoạch mỗi tuần: ${fmtHours(totalPlanned)} giờ.</p></div>`;
   }
@@ -506,7 +514,7 @@
 
   function scoreGroup(sc) {
     const t = fold(sc.skill + ' ' + (sc.slotSkill || ''));
-    const exam = /toeic/.test(t) ? 'TOEIC' : 'IELTS';
+    const exam = /ielts/.test(t) ? 'IELTS' : 'TOEIC';
     const kind = /speak|noi/.test(t) ? 'Speaking' : /writ|viet/.test(t) ? 'Writing' : /listen|nghe/.test(t) ? 'Listening' : /read|doc/.test(t) ? 'Reading' : 'Khác';
     return exam + ' ' + kind;
   }
@@ -668,15 +676,14 @@
       <form class="card" id="settingsForm">
         <h2>Liên kết</h2>
         <div class="form-grid">
-          <label>Link Claude Project <span class="hint">— mở khi bấm “Học với Claude” ở khung Nói, Viết</span>
+          <label>Link Claude Project <span class="hint">— mở khi bấm “Học với Claude”</span>
             <input name="claudeUrl" type="url" placeholder="https://claude.ai/project/..." value="${esc(s.claudeUrl)}"></label>
           <label>Link Google Sheet <span class="hint">— file Lịch học có sheet Nhật ký học</span>
             <input name="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/..." value="${esc(s.sheetUrl)}"></label>
         </div>
         <h2 style="margin-top:20px">Mục tiêu</h2>
         <div class="form-grid two">
-          <label>Mục tiêu IELTS (band)<input name="ieltsTarget" type="number" min="1" max="9" step="0.5" placeholder="vd 7.0" value="${esc(s.ieltsTarget)}"></label>
-          <label>Mục tiêu TOEIC<input name="toeicTarget" type="number" min="10" max="990" step="5" placeholder="vd 850" value="${esc(s.toeicTarget)}"></label>
+          <label>Mục tiêu TOEIC<input name="toeicTarget" type="number" min="10" max="990" step="5" placeholder="vd 650" value="${esc(s.toeicTarget)}"></label>
           <label>Ngày thi<input name="examDate" type="date" value="${esc(s.examDate)}"></label>
         </div>
         <div class="actions"><button class="btn primary" type="submit">Lưu cài đặt</button></div>
@@ -705,7 +712,7 @@
     $('#logTitle').textContent = existing ? 'Sửa buổi đã ghi' : 'Ghi đã học';
     $('#logSub').textContent = `${S.days[dayIdx(d)]} ${dmy(date)} · ${slotLabel(slot)} · ${slot.skill} · ${slot.app}`;
     f.content.value = existing ? existing.content : slot.desc;
-    f.minutes.value = existing ? existing.minutes : STUDY_MIN;
+    f.minutes.value = existing ? existing.minutes : slotMin(slot);
     f.result.value = existing ? existing.result : '';
     f.note.value = existing ? existing.note : '';
     f.summary.value = existing ? (existing.summary || '') : '';
@@ -848,7 +855,7 @@
     if (e.target.id !== 'settingsForm') return;
     e.preventDefault();
     const f = e.target;
-    ['claudeUrl', 'sheetUrl', 'ieltsTarget', 'toeicTarget', 'examDate'].forEach(k => { state.settings[k] = f[k].value.trim(); });
+    ['claudeUrl', 'sheetUrl', 'toeicTarget', 'examDate'].forEach(k => { state.settings[k] = f[k].value.trim(); });
     save(); renderHeader(); toast('Đã lưu cài đặt');
   });
 

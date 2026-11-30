@@ -1,153 +1,92 @@
-// Chuyển file CSV "Thời khóa biểu" thành data/schedule.js
+// Sinh data/schedule.js từ lịch TOEIC Nghe + Đọc khai báo bên dưới.
 // Chạy: node tools/build-schedule.js
+//
+// Giờ học: tối 21:00 - 24:00 mỗi ngày, sáng 05:00 - 06:00 luyện nghe nếu dậy được,
+// thứ 7 và chủ nhật thêm 10:30 - 11:30 luyện đọc.
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const csvFile = fs.readdirSync(ROOT).find(f => f.endsWith('Thời khóa biểu.csv'));
-if (!csvFile) throw new Error('Không thấy file CSV Thời khóa biểu');
-const text = fs.readFileSync(path.join(ROOT, csvFile), 'utf8').replace(/^\uFEFF/, '');
+const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 
-function parseCSV(s) {
-  const rows = []; let row = []; let cell = ''; let q = false;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (q) {
-      if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-      else cell += c;
-    } else if (c === '"') q = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && s[i + 1] === '\n') i++;
-      row.push(cell); rows.push(row); row = []; cell = '';
-    } else cell += c;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
+const L = {
+  otListen: 'https://opentoeic.com/listening',
+  otRead: 'https://opentoeic.com/reading',
+  pcPart: 'https://penciltest.ai/practice/part',
+  pcMistake: 'https://penciltest.ai/practice/mistake-book',
+  pcExam: 'https://penciltest.ai/exam/listening-reading'
+};
+const APP = { [L.otListen]: 'OpenTOEIC', [L.otRead]: 'OpenTOEIC', [L.pcPart]: 'Pencil Test', [L.pcMistake]: 'Pencil Test', [L.pcExam]: 'Pencil Test' };
 
-const rows = parseCSV(text);
-const headerIdx = rows.findIndex(r => r[0] === 'Khung giờ');
-const slotRows = [];
-for (let i = headerIdx + 1; i < rows.length; i++) {
-  if (!/^\d\d:\d\d - \d\d:\d\d$/.test((rows[i][0] || '').trim())) break;
-  slotRows.push(rows[i]);
-}
+// [giờ, kỹ năng, link, mô tả, thêm]
+const MORNING = [
+  ['Nghe', L.otListen, 'Nghe chép Part 1 (tả tranh): chép từng câu, đối chiếu và ghi từ nghe sai.'],
+  ['Nghe', L.pcPart, 'Part 2 (hỏi đáp): làm 25 câu, ghi lại dạng câu hỏi hay sai.'],
+  ['Nghe', L.otListen, 'Nghe chép Part 3: 1 đoạn hội thoại, nghe lại tới khi chép đủ.'],
+  ['Nghe', L.pcPart, 'Part 4 (bài nói ngắn): làm 3 bài, đọc câu hỏi trước khi nghe.'],
+  ['Nghe', L.pcPart, 'Part 2: 25 câu, chú ý câu trả lời gián tiếp, không trả lời thẳng.'],
+  ['Nghe', L.otListen, 'Nghe chép Part 4: 1 bài nói, đối chiếu và ghi từ nghe sai.'],
+  ['Nghe', L.otListen, 'Nghe lại các đoạn đã chép trong tuần, vừa nghe vừa nhìn transcript.']
+];
+
+const NIGHT = [
+  [ // Thứ 2
+    ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 3: 6 đoạn hội thoại (18 câu). Đọc lướt câu hỏi trước khi nghe, xem giải thích câu sai.'],
+    ['22:00', '23:00', 'Đọc', L.otRead, 'Part 5: 30 câu trong 10 phút, rồi chữa kỹ từng câu sai (từ loại, thì, giới từ).'],
+    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Làm lại các câu sai trong ngày, sau đó ôn sổ từ đến hạn.', { vocab: true }]
+  ],
+  [ // Thứ 3
+    ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 4: 5 bài nói (15 câu). Gạch từ khóa trong câu hỏi trước khi nghe.'],
+    ['22:00', '23:00', 'Đọc', L.otRead, 'Part 6: 4 đoạn văn (16 câu), chú ý câu chọn câu hợp ngữ cảnh.'],
+    ['23:00', '24:00', 'Đọc', L.otRead, 'Part 7 đoạn đơn: 3 bài, đọc câu hỏi trước rồi dò thông tin. Cuối giờ ôn sổ từ.', { vocab: true }]
+  ],
+  [ // Thứ 4
+    ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 1 + Part 2: 6 tranh và 25 câu hỏi đáp, ghi lại bẫy đồng âm.'],
+    ['22:00', '23:00', 'Đọc', L.otRead, 'Part 7 đoạn kép / ba đoạn: 2 bộ, tìm thông tin nối giữa các đoạn.'],
+    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Làm lại các câu sai trong ngày, sau đó ôn sổ từ đến hạn.', { vocab: true }]
+  ],
+  [ // Thứ 5
+    ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 3: 6 đoạn hội thoại, chú ý câu hỏi về biểu đồ / hình kèm theo.'],
+    ['22:00', '23:00', 'Đọc', L.otRead, 'Part 5 bấm giờ: 30 câu trong 9 phút, chữa câu sai và chép từ mới.'],
+    ['23:00', '24:00', 'Đọc', L.otRead, 'Part 6: 4 đoạn văn bấm giờ 8 phút. Cuối giờ ôn sổ từ.', { vocab: true }]
+  ],
+  [ // Thứ 6
+    ['21:00', '22:00', 'Nghe', L.pcPart, 'Part 4: 5 bài nói, chú ý câu hỏi ý định người nói (“Why does the speaker say…”).'],
+    ['22:00', '23:00', 'Đọc', L.otRead, 'Part 7: 1 bộ đoạn đơn + 1 bộ đoạn kép, bấm giờ 1 phút / câu.'],
+    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Ôn lỗi cả tuần: làm lại câu sai Nghe và Đọc, ôn sổ từ.', { vocab: true }]
+  ],
+  [ // Thứ 7
+    ['10:30', '11:30', 'Đọc', L.otRead, 'Part 7 bấm giờ: 2 bộ ba đoạn, tập đọc nhanh để kịp giờ khi thi thật.'],
+    ['21:00', '23:00', 'Thi thử', L.pcExam, 'Thi thử full đề TOEIC: Listening 45 phút + Reading 75 phút, không dừng giữa chừng.', { min: 120 }],
+    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Chấm điểm, ghi điểm Nghe / Đọc vào ô Kết quả, đánh dấu câu sai để chữa ngày mai.', { vocab: true }]
+  ],
+  [ // Chủ nhật
+    ['10:30', '11:30', 'Đọc', L.pcMistake, 'Chữa phần Reading đề hôm qua: đọc giải thích từng câu sai, chép từ mới.'],
+    ['21:00', '22:00', 'Nghe', L.pcMistake, 'Chữa phần Listening đề hôm qua: nghe lại câu sai, nhìn transcript.'],
+    ['22:00', '23:00', 'Đọc', L.otRead, 'Part 5 + Part 6: luyện lại các chủ điểm ngữ pháp sai nhiều trong đề.'],
+    ['23:00', '24:00', 'Ôn lỗi', L.pcMistake, 'Tổng kết tuần: xem lại sổ lỗi sai, ôn sổ từ, ghi mục tiêu tuần sau.', { vocab: true }]
+  ]
+];
 
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-
-// Ô gộp (11:00 - 13:00 chỉ điền ở Thứ 2) => dùng lại ô trước đó trong cùng dòng
-function cellsOf(r) {
-  const out = []; let last = '';
-  for (let d = 1; d <= 7; d++) { const v = (r[d] || '').trim(); if (v) last = v; out.push(v || last); }
-  return out;
+function slot(start, end, skill, link, desc, extra = {}) {
+  const s = { start, end, startMin: toMin(start), endMin: toMin(end), type: 'study', skill, app: APP[link], desc, link, claude: false };
+  return Object.assign(s, extra);
 }
 
-// Gắn link trang con của từng app
-function linkFor(app, skill, desc, label) {
-  const d = (desc + ' ' + label).toLowerCase();
-  switch (app) {
-    case 'AIO English':
-      if (d.includes('gõ câu')) return 'https://aioenglish.com/go-cau';
-      if (d.includes('đọc & dịch') || d.includes('dịch')) return 'https://aioenglish.com/luyen-dich-thuat';
-      if (d.includes('video')) return 'https://aioenglish.com/video';
-      if (skill === 'Ngữ pháp') return 'https://aioenglish.com/ngu-phap';
-      if (skill === 'Từ vựng') return 'https://aioenglish.com/tu-vung';
-      return 'https://aioenglish.com/lo-trinh';
-    case 'Venglish':
-      if (skill === 'Thi thử' || d.includes('thi thật') || d.includes('đáp án listening')) return 'https://venglish.org/luyen-tap/ielts/thi-that/';
-      if (d.includes('dictation') || d.includes('shadowing')) return 'https://venglish.org/chep-chinh-ta/?bo=ielts-intermediate';
-      if (d.includes('thử thách')) return 'https://venglish.org/thu-thach';
-      if (skill === 'Từ vựng') return 'https://venglish.org/tu-vung/';
-      return 'https://venglish.org/ielts/';
-    case 'Pencil Test':
-      if (skill === 'Thi thử') return 'https://penciltest.ai/exam/listening-reading';
-      if (d.includes('toeic speaking') || d.includes('toeic writing')) return 'https://penciltest.ai/exam/speaking-writing';
-      if (d.includes('nghe & nói')) return 'https://penciltest.ai/practice/listen-speak';
-      if (skill === 'Ôn lỗi' || d.includes('sổ lỗi sai')) return 'https://penciltest.ai/practice/mistake-book';
-      if (skill === 'Ngữ pháp' || skill === 'Từ vựng') return 'https://penciltest.ai/practice/grammar';
-      if (d.includes('part')) return 'https://penciltest.ai/practice/part';
-      return 'https://penciltest.ai/onboarding';
-    case 'OpenTOEIC':
-      if (skill === 'Nghe') return 'https://opentoeic.com/listening';
-      if (skill === 'Đọc') return 'https://opentoeic.com/reading';
-      if (skill === 'Ngữ pháp') return 'https://opentoeic.com/ngu-phap';
-      return 'https://opentoeic.com/vocabulary';
-    case 'ForumFlashStudy':
-      if (skill === 'Viết') return 'https://www.forumflashstudy.com/cong-cu/cham-writing-task-2';
-      return 'https://www.forumflashstudy.com/';
-    case 'Bảng tính này':
-      return '@sheet'; // dùng link Google Sheet trong Cài đặt
-  }
-  return '';
-}
+const slots = DAYS.map((_, di) => {
+  const [mSkill, mLink, mDesc] = MORNING[di];
+  const day = [slot('05:00', '06:00', mSkill, mLink, mDesc, { optional: true })];
+  for (const s of NIGHT[di]) day.push(slot(...s));
+  return day.sort((a, b) => a.startMin - b.startMin);
+});
 
-const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-const days = DAYS.map(() => []);
-
-for (const r of slotRows) {
-  const [a, b] = r[0].split(' - ');
-  const cells = cellsOf(r);
-  cells.forEach((cell, di) => {
-    const lines = cell.split('\n').map(x => x.trim()).filter(Boolean);
-    const head = lines[0] || '';
-    const desc = lines.slice(1).join(' ');
-    const parts = head.split('|').map(x => x.trim());
-    const slot = { start: a, end: b, startMin: toMin(a), endMin: toMin(b) };
-    if (parts[0] === 'Nghỉ ngơi' || parts[0] === 'Dạy thêm') {
-      slot.type = parts[0] === 'Nghỉ ngơi' ? 'rest' : 'teach';
-      slot.skill = parts[0];
-      slot.note = parts[1] || '';
-      slot.desc = desc;
-    } else {
-      slot.type = 'study';
-      slot.skill = parts[0];
-      slot.app = parts[1] || '';
-      slot.desc = desc;
-    }
-    days[di].push(slot);
-  });
-}
-
-// Sửa lỗi đảo ô: 20:00 Thứ 4 <-> Thứ 6
-const i20 = days[2].findIndex(s => s.start === '20:00');
-const tmp = days[2][i20]; days[2][i20] = days[4][i20]; days[4][i20] = tmp;
-days[2][i20] = { ...days[2][i20], type: 'teach', skill: 'Dạy thêm', note: '19:00 - 21:00', desc: 'Giờ dạy 19:00 - 21:00, không xếp bài học.' };
-
-for (const day of days) for (const s of day) {
-  if (s.type !== 'study') continue;
-  s.link = linkFor(s.app, s.skill, s.desc, '');
-  const d = s.desc.toLowerCase();
-  // Mọi khung liên quan tới Nói và Viết đều học với Claude,
-  // trừ khung Viết trên ForumFlashStudy (dùng công cụ chấm bài của web đó).
-  const speakWrite = s.skill === 'Nói' || s.skill === 'Viết' ||
-    (s.skill === 'Thi thử' && /phần writing|phần speaking/.test(d)) ||
-    (s.skill === 'Ôn lỗi' && /writing|speaking/.test(d));
-  s.claude = speakWrite && s.app !== 'ForumFlashStudy';
-  if (s.claude) s.prompt = promptFor(s, d);
-}
-
-// Câu mở đầu copy sẵn khi bấm "Học với Claude"
-function promptFor(s, d) {
-  if (s.skill === 'Thi thử' && d.includes('phần writing')) return 'Thi thử IELTS Writing Task 1 và Task 2, cho mình đề';
-  if (s.skill === 'Thi thử' && d.includes('phần speaking')) return 'Thi thử IELTS Speaking đủ 3 Part';
-  if (s.skill === 'Ôn lỗi') return 'Ôn lỗi Writing và Speaking trong tuần của mình';
-  if (d.includes('toeic writing')) return 'Viết TOEIC Writing';
-  if (d.includes('toeic speaking')) return 'Nói TOEIC Speaking';
-  if (d.includes('task 2')) return 'Viết IELTS Task 2, cho mình 1 đề';
-  if (d.includes('task 1')) return 'Viết IELTS Task 1, cho mình 1 đề';
-  if (d.includes('ielts speaking')) return 'Nói IELTS Part 1 và Part 2';
-  if (d.includes('shadowing')) return 'Nói: luyện shadowing, cho mình 1 đoạn ngắn để đọc theo';
-  if (d.includes('nói đuổi')) return 'Nói: luyện nghe chép rồi nói đuổi theo câu';
-  return s.skill + ' ' + (s.app || '');
-}
-
-const out = '// Tự sinh từ CSV bằng tools/build-schedule.js. Chỉ số ngày: 0 = Thứ 2 ... 6 = Chủ nhật.\n' +
-  'window.SCHEDULE = ' + JSON.stringify({ days: DAYS, slots: days }, null, 1) + ';\n';
+const out = '// Tự sinh bằng tools/build-schedule.js. Chỉ số ngày: 0 = Thứ 2 ... 6 = Chủ nhật.\n' +
+  'window.SCHEDULE = ' + JSON.stringify({ days: DAYS, from: '2026-11-30', slots }, null, 1) + ';\n';
 fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'data', 'schedule.js'), out);
 
 for (let di = 0; di < 7; di++) {
   console.log('== ' + DAYS[di]);
-  for (const s of days[di]) console.log(`${s.start} ${s.type.padEnd(5)} ${s.skill.padEnd(9)} ${(s.app || '').padEnd(15)} ${s.claude ? 'CLAUDE ' : ''}${s.link || ''}`);
+  for (const s of slots[di]) console.log(`${s.start}-${s.end} ${s.skill.padEnd(8)} ${s.app.padEnd(12)} ${s.optional ? '(nếu được) ' : ''}${s.link}`);
 }

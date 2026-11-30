@@ -154,6 +154,9 @@ button.cell:hover { filter: brightness(.96); }
 .cell.missed { opacity: .55; padding-bottom: 16px; }
 .cell.missed .mark { font-size: .65rem; color: var(--miss); top: auto; bottom: 3px; }
 .cell.now { border-color: var(--primary); }
+.cell.optional { opacity: .6; border-style: dashed; border-color: currentColor; }
+table.week td[rowspan] { height: 1px; } /* để ô khung dài (thi thử) phủ kín 2 hàng */
+table.week td[rowspan] .cell { height: 100%; min-height: 96px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 
 /* Tiến độ */
